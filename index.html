@@ -32,7 +32,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 24px}
 #tA{left:12px}#tB{right:12px}
 #fadeRow{display:none;align-items:center;gap:12px;margin-top:12px}
 .fade~#fadeRow{display:flex}
-#fadeRow input{flex:1;accent-color:var(--acc);height:44px}
+#fadeRow input{min-width:0;flex:1;accent-color:var(--acc);height:44px}
 #fadeRow span{font-size:14px;color:var(--mute);white-space:nowrap}
 #notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px;font-size:15px}
 #notes div{background:var(--panel);padding:14px 16px;border-radius:6px}
@@ -51,6 +51,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 24px}
     <label for="selB">Right</label><select id="selB"></select>
     <button id="mSwipe" aria-pressed="true">Swipe</button>
     <button id="mFade" aria-pressed="false">Fade</button>
+    <button id="survey">Overlay 1853 survey</button>
   </div>
 </header>
 <main>
@@ -89,6 +90,11 @@ st.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowLeft'&&k!=='ArrowRi
 op.addEventListener('input',()=>st.style.setProperty('--o',1-op.value/100));
 const mode=f=>{st.classList.toggle('fade',f);$('mSwipe').setAttribute('aria-pressed',!f);$('mFade').setAttribute('aria-pressed',f);st.style.cursor=f?'default':'ew-resize'};
 $('mSwipe').addEventListener('click',()=>mode(false));$('mFade').addEventListener('click',()=>mode(true));
+$('survey').onclick=()=>{
+  sA.value=E.findIndex(e=>e.label==='1853');
+  sB.value=E.findIndex(e=>e.label==='1853 Survey');
+  show();mode(true);set(50);op.value=50;op.dispatchEvent(new Event('input'));
+};
 set(50);
 }
 </script>
