@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Santa Barbara through time</title>
 <meta name="claude:search" content="A before-and-after comparison of Santa Barbara, California across eras: reconstructed aerial views laid over a modern satellite view. Pick any two eras, then drag the divider to swipe between them or switch to fade mode to blend them. A swipe slider and timeline for historical maps.">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#151312,#ece8e2);--mute:light-dark(#5b5650,#a59f97);--acc:#c8371e;--panel:light-dark(#fff,#211e1b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -30,37 +30,46 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 24px}
 .fade #bar{display:none}
 .tag{position:absolute;top:12px;padding:4px 10px;border-radius:4px;background:rgba(21,19,18,.78);color:#fff;font-size:14px;font-weight:700}
 #tA{left:12px}#tB{right:12px}
-#fadeRow{display:none;align-items:center;gap:12px;margin-top:12px}
-.fade~#fadeRow{display:flex}
+#fadeRow{display:none;align-items:center;gap:12px;margin-bottom:6px}
+main.blending #fadeRow{display:flex}
 #fadeRow input{min-width:0;flex:1;accent-color:var(--acc);height:44px}
 #fadeRow span{font-size:14px;color:var(--mute);white-space:nowrap}
 #notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px;font-size:15px}
 #notes div{background:var(--panel);padding:14px 16px;border-radius:6px}
 #notes b{display:block;margin-bottom:4px}
+
+#survey{font:inherit;font-weight:700;color:#322512;background:#f4d797;border:1px solid #bd9543;padding:10px 18px;border-radius:6px;cursor:pointer}
+#survey:hover{background:#ffe6b4}
+.ctl{width:100%}#mFade{margin-left:auto}
+#stage,#stage *,html.sliding,html.sliding *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-drag:none}
+#knob{touch-action:none}
+@media(max-width:640px){#survey{width:100%}.ctl{display:grid;grid-template-columns:auto 1fr auto 1fr}.ctl button{grid-column:span 2}#mFade{margin-left:0}.ctl select{padding:0 3px;width:100%}}
 </style>
-<script src="eras.js"></script>
+<script src="eras.js?v=survey4"></script>
 </head>
 <body>
 <header>
   <div>
     <h1>Santa Barbara through time</h1>
-    <p class="sub">Pick two eras, then drag the divider (or use the arrow keys) to compare.</p>
+    <p class="sub">Drag the slider to blend two views, or choose Swipe to move the divider.</p>
   </div>
+  <button id="survey" aria-pressed="false">Show 1853 survey map</button>
   <div class="ctl">
     <label for="selA">Left</label><select id="selA"></select>
     <label for="selB">Right</label><select id="selB"></select>
-    <button id="mSwipe" aria-pressed="true">Swipe</button>
-    <button id="mFade" aria-pressed="false">Fade</button>
-    <button id="survey">Overlay 1853 survey</button>
+    <button id="mFade" aria-pressed="true">Fade</button>
+    <button id="mSwipe" aria-pressed="false">Swipe</button>
+
   </div>
 </header>
 <main>
+  <div id="fadeRow"><span id="fA"></span><input id="op" type="range" min="0" max="100" value="50" aria-label="Blend between the two eras"><span id="fB"></span></div>
   <div id="stage" tabindex="0" role="slider" aria-label="Divider between the two eras" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-    <img id="b" alt=""><img id="a" alt="">
+    <img draggable="false" id="b" alt=""><img draggable="false" id="a" alt="">
     <div id="bar"><div id="knob">⇔</div></div>
     <span class="tag" id="tA"></span><span class="tag" id="tB"></span>
   </div>
-  <div id="fadeRow"><span id="fA"></span><input id="op" type="range" min="0" max="100" value="50" aria-label="Blend between the two eras"><span id="fB"></span></div>
+
   <div id="notes"></div>
   <p class="sub" style="font-size:13px;margin-top:14px">Era views are aligned on Mission Santa Barbara and the estero (today's Andree Clark Bird Refuge). Reconstructions are AI-assisted, not photographs. Dark corners fall outside a reconstruction.</p>
 </main>
@@ -71,7 +80,9 @@ const st=$('stage'),sA=$('selA'),sB=$('selB'),op=$('op');
 const opt=E.map((e,i)=>`<option value="${i}"></option>`).join('');
 sA.innerHTML=opt;sB.innerHTML=opt;
 [...sA.options].forEach((o,i)=>o.textContent=E[i].label);[...sB.options].forEach((o,i)=>o.textContent=E[i].label);
-sA.value=0;sB.value=Math.max(E.length-1,0);
+const year=E.findIndex(e=>e.label==='1853'),today=E.findIndex(e=>e.label==='Today');
+sA.value=year;sB.value=today;
+if(year>=0)E[year].src='1853.jpg?v=13A';
 const show=()=>{const a=E[sA.value],b=E[sB.value];if(!a||!b)return;
   $('a').src=a.src;$('a').alt=a.label;$('b').src=b.src;$('b').alt=b.label;
   $('tA').textContent=a.label;$('tB').textContent=b.label;$('fA').textContent=a.label;$('fB').textContent=b.label;
@@ -81,22 +92,50 @@ sA.addEventListener('change',show);sB.addEventListener('change',show);show();
 let p=50,drag=false;
 const set=v=>{p=Math.max(0,Math.min(100,v));st.style.setProperty('--p',p+'%');st.setAttribute('aria-valuenow',Math.round(p))};
 const at=e=>{const r=st.getBoundingClientRect();set((e.clientX-r.left)/r.width*100)};
-st.addEventListener('pointerdown',e=>{if(st.classList.contains('fade'))return;drag=true;st.setPointerCapture(e.pointerId);at(e)});
-st.addEventListener('pointermove',e=>{if(drag)at(e)});
-st.addEventListener('pointerup',()=>drag=false);st.addEventListener('pointercancel',()=>drag=false);
+let active=null;
+const stop=()=>{active=null;drag=false;document.documentElement.classList.remove('sliding')};
+for(const name of ['selectstart','dragstart','mousedown'])st.addEventListener(name,e=>e.preventDefault());
+st.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||st.classList.contains('fade'))return;
+ e.preventDefault();window.getSelection()?.removeAllRanges();
+ st.setPointerCapture(e.pointerId);active=e.pointerId;drag=true;
+ document.documentElement.classList.add('sliding');at(e);
+});
+st.addEventListener('pointermove',e=>{if(drag&&active===e.pointerId){e.preventDefault();at(e)}});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])st.addEventListener(name,e=>{if(e.pointerId===active)stop()});
+window.addEventListener('blur',stop);
 st.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowLeft'&&k!=='ArrowRight')return;e.preventDefault();
   if(st.classList.contains('fade')){op.value=+op.value+(k==='ArrowRight'?5:-5);op.dispatchEvent(new Event('input'))}
   else set(p+(k==='ArrowRight'?1:-1)*(e.shiftKey?10:2))});
 op.addEventListener('input',()=>st.style.setProperty('--o',1-op.value/100));
-const mode=f=>{st.classList.toggle('fade',f);$('mSwipe').setAttribute('aria-pressed',!f);$('mFade').setAttribute('aria-pressed',f);st.style.cursor=f?'default':'ew-resize'};
+const mode=f=>{st.parentElement.classList.toggle("blending",f);st.classList.toggle('fade',f);$('mSwipe').setAttribute('aria-pressed',!f);$('mFade').setAttribute('aria-pressed',f);st.style.cursor=f?'default':'ew-resize'};
 $('mSwipe').addEventListener('click',()=>mode(false));$('mFade').addEventListener('click',()=>mode(true));
-$('survey').onclick=()=>{
-  sA.value=E.findIndex(e=>e.label==='1853');
-  sB.value=E.findIndex(e=>e.label==='1853 Survey');
-  show();mode(true);set(50);op.value=50;op.dispatchEvent(new Event('input'));
-};
-set(50);
+const survey=$('survey'),mapIndex=E.findIndex(e=>e.label==='1853 Survey');
+const visible=()=>[sA,sB].some(el=>+el.value===mapIndex);
+const snapshot=()=>[sA.value,sB.value,st.classList.contains('fade'),p,op.value];
+function syncButton(){
+ survey.textContent=visible()?'Hide 1853 survey map':'Show 1853 survey map';
+ survey.setAttribute('aria-pressed',visible());
 }
-</script>
-</body>
-</html>
+mode(true);set(50);op.value=50;
+let previous=snapshot();
+for(const el of [sA,sB]){
+ el.addEventListener('focus',()=>{if(!visible())previous=snapshot()});
+ el.addEventListener('change',()=>{
+   if(!visible())previous=snapshot();
+   syncButton();
+ });
+}
+survey.onclick=()=>{
+ if(visible()){
+  const [a,b,f,pos,o]=previous;
+  sA.value=a;sB.value=b;mode(f);set(pos);op.value=o;
+ }else{
+  previous=snapshot();sA.value=year;sB.value=mapIndex;
+  mode(true);set(50);op.value=50;
+ }
+ show();syncButton();op.dispatchEvent(new Event('input'));
+};
+syncButton();
+}
+</script></body></html>
