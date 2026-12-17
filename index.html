@@ -82,7 +82,7 @@ sA.innerHTML=opt;sB.innerHTML=opt;
 [...sA.options].forEach((o,i)=>o.textContent=E[i].label);[...sB.options].forEach((o,i)=>o.textContent=E[i].label);
 const year=E.findIndex(e=>e.label==='1853'),today=E.findIndex(e=>e.label==='Today');
 sA.value=year;sB.value=today;
-if(year>=0)E[year].src='1853.jpg?v=14';
+if(year>=0)E[year].src='1853.jpg?v=16';
 const show=()=>{const a=E[sA.value],b=E[sB.value];if(!a||!b)return;
   $('a').src=a.src;$('a').alt=a.label;$('b').src=b.src;$('b').alt=b.label;
   $('tA').textContent=a.label;$('tB').textContent=b.label;$('fA').textContent=a.label;$('fB').textContent=b.label;
