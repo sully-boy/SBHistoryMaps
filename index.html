@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Santa Barbara through time</title>
+<meta name="claude:search" content="A before-and-after comparison of Santa Barbara, California across eras: reconstructed aerial views laid over a modern satellite view. Pick any two eras, then drag the divider to swipe between them or switch to fade mode to blend them. A swipe slider and timeline for historical maps.">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#151312,#ece8e2);--mute:light-dark(#5b5650,#a59f97);--acc:#c8371e;--panel:light-dark(#fff,#211e1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{max-width:1240px;margin:0 auto;padding:20px 16px 12px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctl button,.ctl select{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctl label{font-size:14px;color:var(--mute)}
+button:focus-visible,select:focus-visible,#stage:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:0 16px 24px}
+#stage{position:relative;width:100%;aspect-ratio:2150/1580;overflow:hidden;border-radius:6px;background:#1c1a18;touch-action:pan-y;user-select:none;cursor:ew-resize}
+#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#a{clip-path:inset(0 calc(100% - var(--p,50%)) 0 0)}
+.fade #a{clip-path:none;opacity:var(--o,.5)}
+#bar{position:absolute;top:0;bottom:0;left:var(--p,50%);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#knob{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4);display:grid;place-items:center;color:#151312;font-weight:700}
+.fade #bar{display:none}
+.tag{position:absolute;top:12px;padding:4px 10px;border-radius:4px;background:rgba(21,19,18,.78);color:#fff;font-size:14px;font-weight:700}
+#tA{left:12px}#tB{right:12px}
+#fadeRow{display:none;align-items:center;gap:12px;margin-top:12px}
+.fade~#fadeRow{display:flex}
+#fadeRow input{flex:1;accent-color:var(--acc);height:44px}
+#fadeRow span{font-size:14px;color:var(--mute);white-space:nowrap}
+#notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:18px;font-size:15px}
+#notes div{background:var(--panel);padding:14px 16px;border-radius:6px}
+#notes b{display:block;margin-bottom:4px}
+</style>
+<script src="eras.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Santa Barbara through time</h1>
+    <p class="sub">Pick two eras, then drag the divider (or use the arrow keys) to compare.</p>
+  </div>
+  <div class="ctl">
+    <label for="selA">Left</label><select id="selA"></select>
+    <label for="selB">Right</label><select id="selB"></select>
+    <button id="mSwipe" aria-pressed="true">Swipe</button>
+    <button id="mFade" aria-pressed="false">Fade</button>
+  </div>
+</header>
+<main>
+  <div id="stage" tabindex="0" role="slider" aria-label="Divider between the two eras" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <img id="b" alt=""><img id="a" alt="">
+    <div id="bar"><div id="knob">⇔</div></div>
+    <span class="tag" id="tA"></span><span class="tag" id="tB"></span>
+  </div>
+  <div id="fadeRow"><span id="fA"></span><input id="op" type="range" min="0" max="100" value="50" aria-label="Blend between the two eras"><span id="fB"></span></div>
+  <div id="notes"></div>
+  <p class="sub" style="font-size:13px;margin-top:14px">Era views are aligned on Mission Santa Barbara and the estero (today's Andree Clark Bird Refuge). Reconstructions are AI-assisted, not photographs. Dark corners fall outside a reconstruction.</p>
+</main>
+<script>
+{
+const E=window.ERAS||[],$=id=>document.getElementById(id);
+const st=$('stage'),sA=$('selA'),sB=$('selB'),op=$('op');
+const opt=E.map((e,i)=>`<option value="${i}"></option>`).join('');
+sA.innerHTML=opt;sB.innerHTML=opt;
+[...sA.options].forEach((o,i)=>o.textContent=E[i].label);[...sB.options].forEach((o,i)=>o.textContent=E[i].label);
+sA.value=0;sB.value=Math.max(E.length-1,0);
+const show=()=>{const a=E[sA.value],b=E[sB.value];if(!a||!b)return;
+  $('a').src=a.src;$('a').alt=a.label;$('b').src=b.src;$('b').alt=b.label;
+  $('tA').textContent=a.label;$('tB').textContent=b.label;$('fA').textContent=a.label;$('fB').textContent=b.label;
+  const n=$('notes');n.textContent='';
+  for(const e of (a===b?[a]:[a,b])){const d=document.createElement('div'),t=document.createElement('b');t.textContent=e.label;d.append(t,document.createTextNode(e.note||''));n.append(d)}};
+sA.addEventListener('change',show);sB.addEventListener('change',show);show();
+let p=50,drag=false;
+const set=v=>{p=Math.max(0,Math.min(100,v));st.style.setProperty('--p',p+'%');st.setAttribute('aria-valuenow',Math.round(p))};
+const at=e=>{const r=st.getBoundingClientRect();set((e.clientX-r.left)/r.width*100)};
+st.addEventListener('pointerdown',e=>{if(st.classList.contains('fade'))return;drag=true;st.setPointerCapture(e.pointerId);at(e)});
+st.addEventListener('pointermove',e=>{if(drag)at(e)});
+st.addEventListener('pointerup',()=>drag=false);st.addEventListener('pointercancel',()=>drag=false);
+st.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowLeft'&&k!=='ArrowRight')return;e.preventDefault();
+  if(st.classList.contains('fade')){op.value=+op.value+(k==='ArrowRight'?5:-5);op.dispatchEvent(new Event('input'))}
+  else set(p+(k==='ArrowRight'?1:-1)*(e.shiftKey?10:2))});
+op.addEventListener('input',()=>st.style.setProperty('--o',1-op.value/100));
+const mode=f=>{st.classList.toggle('fade',f);$('mSwipe').setAttribute('aria-pressed',!f);$('mFade').setAttribute('aria-pressed',f);st.style.cursor=f?'default':'ew-resize'};
+$('mSwipe').addEventListener('click',()=>mode(false));$('mFade').addEventListener('click',()=>mode(true));
+set(50);
+}
+</script>
+</body>
+</html>
