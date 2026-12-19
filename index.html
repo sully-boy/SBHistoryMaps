@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Santa Barbara through time</title>
+<title>Santa Barbara Through Time</title>
 <meta name="claude:search" content="A before-and-after comparison of Santa Barbara, California across eras: reconstructed aerial views laid over a modern satellite view. Pick any two eras, then drag the divider to swipe between them or switch to fade mode to blend them. A swipe slider and timeline for historical maps.">
 
 <style>
@@ -49,13 +49,37 @@ main.blending #fadeRow{display:flex}
 #stage,#stage *,html.sliding,html.sliding *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-drag:none}
 #knob{touch-action:none}
 @media(max-width:640px){#survey{width:100%}.ctl{display:grid;grid-template-columns:auto 1fr auto 1fr}.ctl button{grid-column:span 2}#mFade{margin-left:0}.ctl select{padding:0 3px;width:100%}}
+#tour{display:block;width:100%;height:100vh;height:100dvh;border:none;background:#142626}
+#jump{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font:600 15px system-ui;padding:17px 12px;color:#f7f3e9;background:#204343}
+#jump:hover,#jump:focus-visible{background:#315959}
+#jump span{color:#efcd8d;font-size:21px}
+@media(orientation:portrait) and (max-width:850px){#tour{min-height:690px}}
+@media(orientation:landscape){#tour{min-height:360px}}
 </style>
-<script src="eras.js?v=survey4"></script>
+<script>// Eras shown in the before/after tool. Edited by scripts/add_to_tool.py.
+window.ERAS = [
+  {
+    "label": "1853",
+    "src": "1853.jpg?v=16",
+    "note": "AI-assisted reconstruction based on the 1853 U.S. Coast Survey Preliminary Sketch of Santa Barbara."
+  },
+  {
+    "label": "1853 Survey",
+    "src": "1853-survey.jpg?v=16",
+    "note": "U.S. Coast Survey, Preliminary Sketch of Santa Barbara (1853). Locally adjusted to match the reconstruction at the Mission, Casa de la Guerra and shoreline. Approximate alignment."
+  },
+  {
+    "label": "Today",
+    "src": "today.jpg?v=16",
+    "note": "Google Earth imagery \u00a9 Google."
+  }
+];
+</script>
 </head>
-<body>
+<body id="top">
 <header>
   <div>
-    <h1>Santa Barbara through time</h1>
+    <h1>Santa Barbara Through Time</h1>
     <p class="sub">Drag the slider to blend two views, or choose Swipe to move the divider.</p>
   </div>
   <button id="survey" aria-pressed="false">Show 1853 survey map</button>
@@ -77,7 +101,7 @@ main.blending #fadeRow{display:flex}
 
   <div id="notes"></div>
   <p class="sub" style="font-size:13px;margin-top:14px">Era views are aligned on Mission Santa Barbara and the estero (today's Andree Clark Bird Refuge). Reconstructions are AI-assisted, not photographs. Dark corners fall outside a reconstruction.</p>
-</main><footer style="text-align:center;padding:18px 16px 32px;font-size:14px;color:var(--mute);text-wrap:balance"><a href="https://sullivanisrael.com/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">Created by Sullivan Israel, AICP . <span style="text-decoration:underline;text-underline-offset:3px">SullivanIsrael.com</span> . 2026</a></footer>
+</main><a id="jump" href="#tour">scroll for the landmark tour <span aria-hidden="true">↓</span></a><iframe id="tour" title="Santa Barbara landmark tour" src="story.html?v=20"></iframe><footer style="text-align:center;padding:18px 16px 32px;font-size:14px;color:var(--mute);text-wrap:balance"><a href="https://sullivanisrael.com/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">Created by Sullivan Israel, AICP . <span style="text-decoration:underline;text-underline-offset:3px">SullivanIsrael.com</span> . 2026</a></footer>
 <script>
 {
 const E=window.ERAS||[],$=id=>document.getElementById(id);
@@ -87,7 +111,7 @@ sA.innerHTML=opt;sB.innerHTML=opt;
 [...sA.options].forEach((o,i)=>o.textContent=E[i].label);[...sB.options].forEach((o,i)=>o.textContent=E[i].label);
 const year=E.findIndex(e=>e.label==='1853'),today=E.findIndex(e=>e.label==='Today');
 sA.value=year;sB.value=today;
-if(year>=0)E[year].src='1853.jpg?v=16';
+
 const show=()=>{const a=E[sA.value],b=E[sB.value];if(!a||!b)return;
   for(const [id,era] of [['a',a],['b',b]])$(id).parentElement.classList.toggle('modern',era.label==='Today');
   $('a').src=a.src;$('a').alt=a.label;$('b').src=b.src;$('b').alt=b.label;
