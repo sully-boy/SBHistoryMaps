@@ -56,9 +56,11 @@ main.blending #fadeRow{display:flex}
 @media(orientation:portrait) and (max-width:850px){#tour{min-height:690px}}
 @media(orientation:landscape){#tour{min-height:360px}}
 
-#tabs{max-width:1240px;margin:0 auto;padding:14px 16px 0;display:flex;gap:25px}
-#tabs a{color:var(--mute);text-decoration:none;font-weight:700;padding:5px 0;border-bottom:3px solid transparent}
-#tabs a[aria-current]{color:var(--ink);border-color:var(--acc)}
+#tabs{max-width:1240px;margin:0 auto;padding:16px 16px 2px;display:flex;gap:10px}
+#tabs a{display:grid;place-items:center;min-height:48px;min-width:min(145px,42vw);border-radius:8px;padding:9px clamp(12px,2vw,28px);background:#ffda49;color:#241b0a;text-decoration:none;font:750 clamp(16px,2vw,19px)/1.2 system-ui;box-shadow:0 2px 3px #0002}
+#tabs a[aria-current="page"]{background:#c42526;color:white}
+#tabs a:hover{filter:brightness(.94)}
+#tabs a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .view{position:absolute;inset:0;transform-origin:0 0;transform:var(--zoom);overflow:hidden}
 .air .view{clip-path:polygon(0 0,100% 0,100% 74%,95% 76%,90% 89%,89% 100%,0 100%)}
 #stage.zoomed{touch-action:none;cursor:grab!important}#knob{cursor:ew-resize}
@@ -94,7 +96,7 @@ window.ERAS = [
 ];
 </script>
 </head>
-<body id="top"><nav id="tabs" aria-label="Map"><a href="#1853">1853</a><a href="#aerial">1920s aerial</a></nav>
+<body id="top"><nav id="tabs" aria-label="Map"><a href="?era=1853">1853</a><a href="?era=1920s">1920s aerial</a></nav>
 <header>
   <div>
     <h1>Santa Barbara Through Time</h1>
@@ -122,9 +124,8 @@ window.ERAS = [
 </main><a id="jump" href="#tour">scroll for the landmark tour <span aria-hidden="true">↓</span></a><iframe id="tour" title="Santa Barbara landmark tour" data-src="story.html?v=20"></iframe><footer style="text-align:center;padding:18px 16px 32px;font-size:14px;color:var(--mute);text-wrap:balance"><a href="https://sullivanisrael.com/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none">Created by Sullivan Israel, AICP . <span style="text-decoration:underline;text-underline-offset:3px">SullivanIsrael.com</span> . 2026</a></footer>
 <script>
 {
-const isAir=location.hash==='#aerial'
+const isAir=new URLSearchParams(location.search).get('era')==='1920s'
 document.querySelectorAll('#tabs a')[+isAir].setAttribute('aria-current','page')
-addEventListener('hashchange',()=>{if(['#1853','#aerial'].includes(location.hash)){scrollTo(0,0);location.reload()}})
 if(isAir){
  document.body.classList.add('air')
  document.getElementById('tour').remove();document.getElementById('jump').href='#street';document.getElementById('jump').innerHTML='scroll for 1920s street view <span>↓</span>';document.getElementById('jump').onclick=e=>{e.preventDefault();document.querySelector('#street').scrollIntoView({behavior:'smooth'})}
@@ -341,11 +342,11 @@ function draw(){
 function mark(){
  plane.querySelectorAll('button').forEach((el,i)=>{el.classList.toggle('active',i===idx);el.setAttribute('aria-pressed',i===idx)})
 }
-function zoom(s,x,y){
+function zoomStreetView(s,x,y){
  scale=Math.min(4,Math.max(Math.min(win.clientWidth/4300,win.clientHeight/3160),s));draw()
  win.scrollLeft=x*scale-win.clientWidth/2;win.scrollTop=y*scale-win.clientHeight/2
 }
-function fit(){zoom(Math.min(win.clientWidth/4300,win.clientHeight/3160),2150,1580)}
+function fit(){zoomStreetView(Math.min(win.clientWidth/4300,win.clientHeight/3160),2150,1580)}
 function show(n,center=true){
  idx=(n+data.length)%data.length;sel.value=idx
  let [x,y,name,key,date,desc,src]=data[idx]
@@ -365,9 +366,9 @@ function show(n,center=true){
 sel.onchange=()=>show(+sel.value)
 Q('#prev').onclick=Q('#back').onclick=()=>show(idx-1)
 Q('#next').onclick=Q('#forward').onclick=()=>show(idx+1)
-Q('#all').onclick=fit;Q('#core').onclick=()=>zoom(1.15,1460,1530)
-Q('#plus').onclick=()=>zoom(scale*1.75,(win.scrollLeft+win.clientWidth/2-plane.offsetLeft)/scale,(win.scrollTop+win.clientHeight/2-plane.offsetTop)/scale)
-Q('#minus').onclick=()=>zoom(scale/1.75,(win.scrollLeft+win.clientWidth/2-plane.offsetLeft)/scale,(win.scrollTop+win.clientHeight/2-plane.offsetTop)/scale)
+Q('#all').onclick=fit;Q('#core').onclick=()=>zoomStreetView(1.15,1460,1530)
+Q('#plus').onclick=()=>zoomStreetView(scale*1.75,(win.scrollLeft+win.clientWidth/2-plane.offsetLeft)/scale,(win.scrollTop+win.clientHeight/2-plane.offsetTop)/scale)
+Q('#minus').onclick=()=>zoomStreetView(scale/1.75,(win.scrollLeft+win.clientWidth/2-plane.offsetLeft)/scale,(win.scrollTop+win.clientHeight/2-plane.offsetTop)/scale)
 Q('#photo').onclick=()=>dialog.showModal();Q('#close').onclick=()=>dialog.close()
 dialog.onkeydown=e=>{if(e.key==='ArrowRight')show(idx+1);if(e.key==='ArrowLeft')show(idx-1)}
 win.style.touchAction='none'
@@ -377,7 +378,7 @@ win.onpointermove=e=>{if(!drag||!e.buttons)return
  if(Math.hypot(dx,dy)>4){block=true;win.setPointerCapture(e.pointerId);win.scrollLeft=drag[2]+dx;win.scrollTop=drag[3]+dy}}
 win.onpointerup=win.onpointercancel=()=>drag=null
 win.onlostpointercapture=()=>drag=null
-show(0,false);fit();let prevWidth=win.clientWidth;new ResizeObserver(()=>{if(win.clientWidth!==prevWidth){prevWidth=win.clientWidth;zoom(scale,(win.scrollLeft+win.clientWidth/2-plane.offsetLeft)/scale,(win.scrollTop+win.clientHeight/2-plane.offsetTop)/scale)}}).observe(win)
+show(0,false);fit();let prevWidth=win.clientWidth;new ResizeObserver(()=>{if(win.clientWidth!==prevWidth){prevWidth=win.clientWidth;zoomStreetView(scale,(win.scrollLeft+win.clientWidth/2-plane.offsetLeft)/scale,(win.scrollTop+win.clientHeight/2-plane.offsetTop)/scale)}}).observe(win)
 }
 
 {
